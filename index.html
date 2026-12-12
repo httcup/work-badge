@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>工牌生成器 · Work Badge Studio</title>
-  <meta name="description" content="画布式工牌编辑器：所有部件自由拖动、缩放，二维码可上传替换，一键导出 480×800 高清图片。" />
+  <title>工牌生成器 · 自由画布</title>
+  <meta name="description" content="自由画布式工牌编辑器：直接插入文本与图片，任意拖动、缩放、显隐，背景可换自定义图片，一键导出 480×800 PNG。" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="style.css" />
 </head>
@@ -14,115 +14,84 @@
       <span class="brand-mark">▤</span>
       <div>
         <h1>工牌生成器</h1>
-        <p>Work Badge Studio · 画布式编辑，自由拖拽缩放</p>
+        <p>自由画布 · 插入文本 / 图片，拖拽缩放</p>
       </div>
     </div>
     <div class="topbar-actions">
-      <button class="btn btn-ghost" id="resetBtn" type="button">重置</button>
-      <button class="btn btn-primary" id="generateBtn" type="button">
-        <span class="btn-ico">⬇</span> 导出图片 <span class="btn-dim">480 × 800</span>
-      </button>
+      <button class="btn btn-ghost" id="resetBtn" type="button">重置示例</button>
     </div>
   </header>
 
   <main class="layout">
     <!-- ===================== 控制面板 ===================== -->
     <aside class="panel">
-      <!-- 风格 -->
+
+      <!-- 插入 -->
       <section class="card">
-        <div class="card-head"><span class="sec-ico">✦</span><h2>风格模板</h2></div>
-        <div class="theme-grid" id="themeGrid">
-          <button class="theme-chip active" data-theme="classic" type="button">经典</button>
-          <button class="theme-chip" data-theme="minimal" type="button">极简</button>
-          <button class="theme-chip" data-theme="business" type="button">商务</button>
-          <button class="theme-chip" data-theme="creative" type="button">创意</button>
-          <button class="theme-chip" data-theme="idcard" type="button">证件</button>
+        <div class="card-head"><span class="sec-ico">＋</span><h2>插入部件</h2></div>
+        <div class="insert-grid">
+          <button class="insert-btn" id="addTextBtn" type="button">
+            <span class="ins-ico">T</span><span>插入文本</span>
+          </button>
+          <button class="insert-btn" id="addImageBtn" type="button">
+            <span class="ins-ico">▣</span><span>插入图片</span>
+          </button>
+          <button class="insert-btn" id="addQrBtn" type="button">
+            <span class="ins-ico">▦</span><span>插入二维码</span>
+          </button>
         </div>
+        <p class="hint">插入后在画布中拖动移动、拖四角缩放；选中后方向键微调，Delete 删除。</p>
       </section>
 
-      <!-- 头像 -->
+      <!-- 背景 -->
       <section class="card">
-        <div class="card-head"><span class="sec-ico">◧</span><h2>头像</h2>
-          <button class="mini-link" id="clearAvatarBtn" type="button">清除</button>
+        <div class="card-head"><span class="sec-ico">◨</span><h2>背景</h2>
+          <button class="mini-link" id="bgClearBtn" type="button">清除图片</button>
         </div>
-        <div class="avatar-row">
-          <div class="avatar-thumb" id="avatarThumb"><span>📷</span></div>
-          <div class="avatar-actions">
+        <div class="bg-row">
+          <div class="bg-thumb" id="bgThumb"><span>图</span></div>
+          <div class="bg-actions">
             <label class="btn btn-soft">
-              上传头像
-              <input type="file" id="avatarInput" accept="image/*" hidden />
+              上传背景图
+              <input type="file" id="bgImageInput" accept="image/*" hidden />
             </label>
+            <p class="hint" style="margin:6px 0 0">JPG / PNG，导出时一并合成</p>
           </div>
         </div>
-        <div class="sample-avatars" id="sampleAvatars" aria-label="示例头像"></div>
+        <div class="seg" id="bgFitSeg">
+          <button data-fit="cover" class="active" type="button">铺满</button>
+          <button data-fit="contain" type="button">完整</button>
+          <button data-fit="repeat" type="button">平铺</button>
+        </div>
+        <div class="field">
+          <label>背景色（无图片时生效）</label>
+          <div class="color-inline">
+            <input type="color" id="bgColor" value="#ffffff" />
+            <button class="mini-link" id="bgColorReset" type="button">白色</button>
+          </div>
+        </div>
         <div class="slider-field">
-          <label>头像大小 <output id="avSizeOut">210</output></label>
-          <input type="range" id="avSize" min="40" max="340" value="210" />
+          <label>蒙版浓度 <output id="bgVeilOut">0</output></label>
+          <input type="range" id="bgVeil" min="0" max="85" value="0" />
         </div>
-        <div class="toggle-field">
-          <label for="avatarRound">头像圆形</label>
-          <label class="switch"><input type="checkbox" id="avatarRound" checked /><span></span></label>
+        <div class="slider-field">
+          <label>背景模糊 <output id="bgBlurOut">0</output></label>
+          <input type="range" id="bgBlur" min="0" max="16" value="0" />
         </div>
+        <p class="hint">蒙版可压暗背景让文字更清晰，模糊会一并写入导出图。</p>
       </section>
 
-      <!-- 文字内容 -->
-      <section class="card">
-        <div class="card-head"><span class="sec-ico">✎</span><h2>文字内容</h2></div>
-        <div class="field">
-          <label for="nameInput">姓名 / 昵称</label>
-          <input id="nameInput" type="text" value="PiaJiHoO" maxlength="24" />
-        </div>
-        <div class="field">
-          <label for="titleInput">职务 / 头衔</label>
-          <input id="titleInput" type="text" value="AI Developer" maxlength="40" />
-        </div>
-        <div class="field-row">
-          <div class="field">
-            <label for="companyInput">公司 / 组织</label>
-            <input id="companyInput" type="text" value="XT-Cloud" maxlength="40" />
-          </div>
-          <div class="field field-narrow">
-            <label for="numberInput">编号</label>
-            <input id="numberInput" type="text" value="001" maxlength="12" />
-          </div>
-        </div>
-      </section>
-
-      <!-- 选中部件属性 -->
+      <!-- 选中部件 -->
       <section class="card">
         <div class="card-head"><span class="sec-ico">⚙</span><h2>选中部件</h2></div>
         <div id="propsBody"></div>
       </section>
 
-      <!-- 二维码 -->
-      <section class="card">
-        <div class="card-head"><span class="sec-ico">▣</span><h2>二维码</h2>
-          <label class="switch"><input type="checkbox" id="qrEnabled" /><span></span></label>
-        </div>
-        <div id="qrControls" class="qr-controls disabled">
-          <div class="seg" id="qrModeSeg">
-            <button data-mode="generated" class="active" type="button">自动生成</button>
-            <button data-mode="custom" type="button">自定义图片</button>
-          </div>
-          <div class="field" id="qrTextWrap">
-            <label for="qrText">二维码内容（网址 / 文字）</label>
-            <input id="qrText" type="text" value="https://github.com/httcup" />
-          </div>
-          <div class="field" id="qrUploadWrap" style="display:none">
-            <label>上传二维码 / 图片</label>
-            <label class="btn btn-soft btn-block">
-              选择图片替换二维码
-              <input type="file" id="qrImageInput" accept="image/*" hidden />
-            </label>
-            <button class="btn btn-ghost btn-block btn-sm" id="qrClearImage" type="button" style="margin-top:8px">清除自定义图片</button>
-          </div>
-          <p class="hint" id="qrHint">开启后可在画布中拖动、拖动角缩放。</p>
-        </div>
-      </section>
-
       <!-- 图层 -->
       <section class="card">
-        <div class="card-head"><span class="sec-ico">▤</span><h2>图层</h2></div>
+        <div class="card-head"><span class="sec-ico">▤</span><h2>图层</h2>
+          <button class="mini-link" id="clearAllBtn" type="button">清空画布</button>
+        </div>
         <div class="layers" id="layerList"></div>
       </section>
     </aside>
@@ -137,13 +106,10 @@
         <div class="canvas-holder" id="canvasHolder">
           <div class="preview-zoom" id="previewZoom">
             <!-- 工牌画布：固定 480x800，导出即此尺寸 -->
-            <div class="badge" id="badge" data-theme="classic">
-              <div class="el el-avatar" data-id="avatar" id="el-avatar"><span>📷</span></div>
-              <div class="el el-name" data-id="name" id="el-name">PiaJiHoO</div>
-              <div class="el el-title" data-id="title" id="el-title">AI Developer</div>
-              <div class="el el-company" data-id="company" id="el-company">XT-Cloud</div>
-              <div class="el el-number" data-id="number" id="el-number">001</div>
-              <div class="el el-qr" data-id="qr" id="el-qr"><img id="qrImg" alt="二维码" draggable="false" /></div>
+            <div class="badge" id="badge">
+              <div class="badge-bg" id="bgLayer"></div>
+              <div class="badge-veil" id="bgVeilLayer"></div>
+              <div class="items-layer" id="itemsLayer"></div>
             </div>
             <!-- 选区覆盖层（不参与导出） -->
             <div class="overlay" id="overlay">
@@ -161,7 +127,20 @@
     </section>
   </main>
 
+  <!-- ===================== 底部操作栏（生成按钮） ===================== -->
+  <div class="actionbar">
+    <div class="ab-info">
+      <strong>导出尺寸 480 × 800</strong>
+      <span>PNG · 背景与所有部件一并合成</span>
+    </div>
+    <button class="btn btn-primary btn-generate" id="generateBtn" type="button">
+      <span class="btn-ico">⬇</span> 生成图片 <span class="btn-dim">480 × 800</span>
+    </button>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <input type="file" id="filePicker" accept="image/*" hidden />
 
   <script src="vendor/qrcode.js"></script>
   <script src="vendor/html2canvas.min.js"></script>
