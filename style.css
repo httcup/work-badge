@@ -96,11 +96,13 @@ body {
 /* 插入按钮 */
 .insert-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
 .insert-btn {
-  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   padding: 14px 6px; border: 1px dashed #cfdad5; background: #fbfdfc;
   border-radius: 12px; cursor: pointer; font-family: inherit; font-size: 12px;
-  color: #4d5a54; font-weight: 600; transition: .16s;
+  color: #4d5a54; font-weight: 600; transition: .16s; text-align: center;
+  user-select: none; -webkit-tap-highlight-color: transparent;
 }
+label.insert-btn { box-sizing: border-box; }
 .insert-btn:hover { border-color: var(--brand); color: var(--brand-deep); background: var(--brand-soft); }
 .insert-btn:active { transform: translateY(1px); }
 .ins-ico {
@@ -305,9 +307,31 @@ input[type="range"]::-moz-range-thumb {
   position: fixed; left: 50%; bottom: 92px; transform: translate(-50%, 20px);
   background: var(--ink); color: #fff; padding: 11px 20px; border-radius: 10px;
   font-size: 13px; opacity: 0; pointer-events: none; transition: .25s ease; z-index: 50;
-  box-shadow: 0 12px 30px rgba(0,0,0,.25);
+  box-shadow: 0 12px 30px rgba(0,0,0,.25); max-width: 78vw; text-align: center;
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* 隐藏的文件选择器（保持渲染，label[for] 激活最稳） */
+.file-hidden {
+  position: fixed; left: -9999px; top: 0;
+  width: 1px; height: 1px; opacity: 0; pointer-events: none;
+}
+
+/* 拖拽高亮 */
+.stage.is-drop {
+  border-color: var(--brand);
+  background: radial-gradient(circle at 50% 36%, #e6f7ef, #d9efe6 72%);
+  box-shadow: inset 0 0 0 3px rgba(52,185,138,.35);
+}
+
+/* 运行错误提示条 */
+.js-err {
+  display: none; position: fixed; left: 12px; right: 12px; top: 12px; z-index: 60;
+  background: #fdecea; color: #a3271c; border: 1px solid #f3c0ba;
+  border-radius: 10px; padding: 10px 14px; font-size: 12px; line-height: 1.5;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12); word-break: break-all;
+}
+.js-err.show { display: block; }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 960px) {

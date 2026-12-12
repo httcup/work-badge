@@ -7,6 +7,15 @@
 (function () {
   'use strict';
 
+  /* 出错时给出可见提示，而不是"点了没反应" */
+  window.addEventListener('error', function (ev) {
+    var box = document.getElementById('jsErr');
+    if (!box) return;
+    box.textContent = '脚本出错：' + (ev.message || '未知错误') +
+      (ev.filename ? '（' + String(ev.filename).split('/').pop() + ':' + (ev.lineno || 0) + '）' : '');
+    box.classList.add('show');
+  });
+
   var $ = function (id) { return document.getElementById(id); };
   var CANVAS = { w: 480, h: 800 };
   var clamp = function (v, lo, hi) { return v < lo ? lo : (v > hi ? hi : v); };
@@ -109,6 +118,50 @@
       return s.length > 14 ? s.slice(0, 14) + '…' : (s || '空文本');
     }
     return typeName(it.type);
+  }
+
+  /* 在画布上找一个不与现有部件重叠的位置；多个空位时取最靠近画布中心的 */
+  function freeSpot(w, h, excludeId) {
+    var gaps = 14, stepX = 24, stepY = 24;
+    var maxX = Math.max(gaps, CANVAS.w - w - gaps);
+    var maxY = Math.max(gaps, CANVAS.h - h - gaps);
+    var cx = CANVAS.w / 2, cy = CANVAS.h / 2;
+    var rects = [];
+    state.items.forEach(function (it) {
+      if (it.id === excludeId || it.visible === false) return;
+      rects.push(rectOf(it));
+    });
+
+    var best = null;
+    for (var y = gaps; y <= maxY; y += stepY) {
+      for (var x = gaps; x <= maxX; x += stepX) {
+        var overlap = 0;
+        for (var i = 0; i < rects.length; i++) {
+          var r = rects[i];
+          var ix = Math.min(x + w, r.x + r.w) - Math.max(x, r.x);
+          var iy = Math.min(y + h, r.y + r.h) - Math.max(y, r.y);
+          if (ix > 0 && iy > 0) overlap += ix * iy;
+        }
+        // 重叠面积权重远大于距离，保证"有空白就绝不压人"
+        var score = overlap * 1000 + Math.abs(x + w / 2 - cx) + Math.abs(y + h / 2 - cy);
+        if (!best || score < best.score) best = { x: Math.round(x), y: Math.round(y), score: score, overlap: overlap };
+        if (overlap === 0 && Math.abs(x + w / 2 - cx) < stepX && Math.abs(y + h / 2 - cy) < stepY) {
+          return { x: Math.round(x), y: Math.round(y) };
+        }
+      }
+    }
+    return best ? { x: best.x, y: best.y } : { x: gaps, y: gaps };
+  }
+
+  /* 窄屏时把画布滚进视野，避免"看不到刚插入的东西" */
+  function revealCanvas() {
+    if (window.innerWidth > 960) return;
+    var stage = $('stage');
+    if (!stage) return;
+    var r = stage.getBoundingClientRect();
+    if (r.top < 0 || r.bottom > window.innerHeight) {
+      try { stage.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { stage.scrollIntoView(); }
+    }
   }
 
   /* ---------------- 渲染单个部件 ---------------- */
@@ -378,7 +431,7 @@
     }
 
     if (it.type === 'image') {
-      html += '<button class="btn btn-soft btn-block btn-sm" id="pReplace" type="button">替换图片</button>';
+      html += '<label class="btn btn-soft btn-block btn-sm" id="pReplace" for="filePicker">替换图片</label>';
       html += '<div class="field" style="margin-top:13px"><label>填充方式</label><div class="seg" id="pFit">' +
         '<button data-fit="cover" type="button">铺满</button>' +
         '<button data-fit="contain" type="button">完整</button>' +
@@ -395,7 +448,7 @@
         '<button data-mode="generated" type="button">自动生成</button>' +
         '<button data-mode="custom" type="button">自定义图片</button></div></div>';
       html += '<div class="field"><label>二维码内容</label><input type="text" id="pQrText" value="' + esc(it.text) + '" /></div>';
-      html += '<button class="btn btn-soft btn-block btn-sm" id="pQrUpload" type="button">上传图片替换二维码</button>';
+      html += '<label class="btn btn-soft btn-block btn-sm" id="pQrUpload" for="filePicker">上传图片替换二维码</label>';
       html += '<div class="field-row" style="margin-top:13px">' +
         '<div class="field"><label>前景色</label><input type="color" id="pQrFg" value="' + it.fg + '" /></div>' +
         '<div class="field"><label>背景色</label><input type="color" id="pQrBg" value="' + it.bg + '" /></div></div>';
@@ -435,7 +488,7 @@
     /* --- 图片 --- */
     if (it.type === 'image') {
       $('pReplace').addEventListener('click', function () {
-        pickImage(function (url) { it.src = url; styleItem(it); toast('图片已替换'); });
+        pendingUpload = function (url) { it.src = url; styleItem(it); toast('图片已替换'); };
       });
       bindSeg('pFit', 'data-fit', it.fit, function (v) { it.fit = v; styleItem(it); });
       bindRange('pRadius', 'pRadiusOut', function (v) { it.radius = v; styleItem(it); });
@@ -477,10 +530,10 @@
       });
       $('pQrText').addEventListener('input', function (e) { it.text = e.target.value; styleItem(it); });
       $('pQrUpload').addEventListener('click', function () {
-        pickImage(function (url) {
+        pendingUpload = function (url) {
           it.custom = url; it.mode = 'custom'; styleItem(it); buildProps();
           toast('已替换为自定义二维码图片');
-        });
+        };
       });
       bindColor('pQrFg', function (v) { it.fg = v; styleItem(it); });
       bindColor('pQrBg', function (v) { it.bg = v; styleItem(it); });
@@ -615,42 +668,73 @@
     toast('已删除');
   }
 
+  /* ---------------- 插入部件 ---------------- */
+
+  // 文本
   $('addTextBtn').addEventListener('click', function () {
-    var off = (state.items.length % 6) * 18;
-    addItem({
-      id: uid(), type: 'text', x: 48, y: 360 + off, font: 28, weight: 600,
+    var it = {
+      id: uid(), type: 'text', x: 0, y: 0, font: 26, weight: 600,
       color: '#14181a', align: 'left', family: 'sans', text: '新文本',
       opacity: 1, visible: true
-    });
-    toast('已插入文本，可在「选中部件」里改内容');
+    };
+    var estW = Math.min(CANVAS.w - 28, Math.max(110, Math.round(it.text.length * it.font * 0.8)));
+    var estH = Math.round(it.font * 1.4);
+    var p = freeSpot(estW, estH);
+    it.x = p.x; it.y = p.y;
+    addItem(it);
+
+    // 渲染后按真实宽高再避让一次，确保不会压在别的部件上
+    var el = itemEls[it.id];
+    if (el) {
+      var w = el.offsetWidth, h = el.offsetHeight;
+      var p2 = freeSpot(w, h, it.id);
+      if (p2.x !== it.x || p2.y !== it.y) {
+        it.x = p2.x; it.y = p2.y;
+        styleItem(it); syncSelection(); refreshNumbers();
+      }
+    }
+    revealCanvas();
+    var ta = $('pText');
+    if (ta) { ta.focus(); ta.select(); }
+    toast('已插入文本，直接输入文字即可');
   });
 
+  // 图片：label[for=filePicker] 原生触发，click 里只登记用途
   $('addImageBtn').addEventListener('click', function () {
-    pickImage(function (url) {
-      var img = new Image();
-      img.onload = function () {
-        var max = 320;
-        var r = Math.min(max / img.width, max / img.height, 1);
-        var w = Math.max(40, Math.round(img.width * r));
-        var h = Math.max(40, Math.round(img.height * r));
-        addItem({
-          id: uid(), type: 'image', x: Math.round((CANVAS.w - w) / 2), y: Math.round((CANVAS.h - h) / 2),
-          w: w, h: h, src: url, fit: 'cover', radius: 0, lockAspect: true, opacity: 1, visible: true
-        });
-        toast('已插入图片');
-      };
-      img.src = url;
-    });
+    pendingUpload = function (url) { insertImageItem(url); };
   });
 
+  function insertImageItem(url) {
+    var img = new Image();
+    img.onload = function () {
+      var max = 320;
+      var scale = Math.min(max / (img.width || 1), max / (img.height || 1), 1);
+      var w = Math.max(40, Math.round((img.width || 240) * scale));
+      var h = Math.max(40, Math.round((img.height || 240) * scale));
+      var p = freeSpot(w, h);
+      addItem({
+        id: uid(), type: 'image', x: p.x, y: p.y,
+        w: w, h: h, src: url, fit: 'cover', radius: 0,
+        lockAspect: true, opacity: 1, visible: true
+      });
+      revealCanvas();
+      toast('已插入图片，可拖动或拖四角缩放');
+    };
+    img.onerror = function () { toast('图片读取失败，换一张试试'); };
+    img.src = url;
+  }
+
+  // 二维码
   $('addQrBtn').addEventListener('click', function () {
     var size = 120;
+    var p = freeSpot(size, size);
     addItem({
-      id: uid(), type: 'qr', x: CANVAS.w - 24 - size, y: CANVAS.h - 24 - size, w: size, h: size,
+      id: uid(), type: 'qr', x: p.x, y: p.y, w: size, h: size,
       mode: 'generated', text: 'https://github.com/httcup', custom: null,
       fg: '#111111', bg: '#ffffff', margin: 2, radius: 0, lockAspect: true, opacity: 1, visible: true
     });
-    toast('已插入二维码');
+    revealCanvas();
+    toast('已插入二维码，可用「选中部件」改内容或换成自己的图片');
   });
 
   $('clearAllBtn').addEventListener('click', function () {
@@ -664,20 +748,72 @@
 
   /* ---------------- 文件选择 ---------------- */
   var pendingUpload = null;
+
+  function readFileAsDataURL(file, cb) {
+    if (!file) return;
+    if (file.type && file.type.indexOf('image/') !== 0) { toast('请选择图片文件'); return; }
+    var rd = new FileReader();
+    rd.onload = function (ev) { cb(ev.target.result); };
+    rd.onerror = function () { toast('文件读取失败，请重试'); };
+    rd.readAsDataURL(file);
+  }
+
+  // 兜底：无法用 label 原生激活时，可程序化触发
   function pickImage(cb) {
     pendingUpload = cb;
-    $('filePicker').click();
+    var input = $('filePicker');
+    try {
+      input.click();
+    } catch (e) {
+      pendingUpload = null;
+      toast('当前环境不支持弹出文件选择，请直接把图片拖进画布');
+    }
   }
+
   $('filePicker').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0];
     e.target.value = '';
     var cb = pendingUpload;
     pendingUpload = null;
-    if (!f || !cb) return;
-    var rd = new FileReader();
-    rd.onload = function (ev) { cb(ev.target.result); };
-    rd.readAsDataURL(f);
+    if (!f) return;
+    if (!cb) cb = function (url) { insertImageItem(url); };
+    readFileAsDataURL(f, cb);
   });
+  $('filePicker').addEventListener('cancel', function () { pendingUpload = null; });
+
+  /* ---------------- 拖拽 / 粘贴插图 ---------------- */
+  (function () {
+    var stage = $('stage');
+    if (!stage) return;
+    stage.addEventListener('dragover', function (e) {
+      e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      stage.classList.add('is-drop');
+    });
+    stage.addEventListener('dragleave', function (e) {
+      if (!stage.contains(e.relatedTarget)) stage.classList.remove('is-drop');
+    });
+    stage.addEventListener('drop', function (e) {
+      e.preventDefault();
+      stage.classList.remove('is-drop');
+      var dt = e.dataTransfer;
+      var f = dt && dt.files && dt.files[0];
+      if (!f) { toast('没有检测到图片文件'); return; }
+      readFileAsDataURL(f, insertImageItem);
+    });
+
+    document.addEventListener('paste', function (e) {
+      var cd = e.clipboardData;
+      if (!cd) return;
+      var list = cd.items || [];
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].type && list[i].type.indexOf('image/') === 0) {
+          var f = list[i].getAsFile();
+          if (f) { e.preventDefault(); readFileAsDataURL(f, insertImageItem); return; }
+        }
+      }
+    });
+  })();
 
   /* ---------------- 背景 ---------------- */
   function applyBg() {

@@ -33,14 +33,14 @@
           <button class="insert-btn" id="addTextBtn" type="button">
             <span class="ins-ico">T</span><span>插入文本</span>
           </button>
-          <button class="insert-btn" id="addImageBtn" type="button">
+          <label class="insert-btn" id="addImageBtn" for="filePicker">
             <span class="ins-ico">▣</span><span>插入图片</span>
-          </button>
+          </label>
           <button class="insert-btn" id="addQrBtn" type="button">
             <span class="ins-ico">▦</span><span>插入二维码</span>
           </button>
         </div>
-        <p class="hint">插入后在画布中拖动移动、拖四角缩放；选中后方向键微调，Delete 删除。</p>
+        <p class="hint">新部件会自动错开摆放并选中。也可以把图片直接<b>拖进画布</b>，或按 ⌘/Ctrl + V 粘贴。</p>
       </section>
 
       <!-- 背景 -->
@@ -139,8 +139,10 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="js-err" id="jsErr" role="alert"></div>
 
-  <input type="file" id="filePicker" accept="image/*" hidden />
+  <!-- 全局唯一的文件选择器：由 label[for] 原生触发，兼容性最好 -->
+  <input type="file" id="filePicker" class="file-hidden" accept="image/*" />
 
   <script src="vendor/qrcode.js"></script>
   <script src="vendor/html2canvas.min.js"></script>
