@@ -1132,7 +1132,7 @@
   /* ---------------- 重置 ---------------- */
   $('resetBtn').addEventListener('click', function () {
     state.items = starterItems();
-    state.selected = state.items[0].id;
+    state.selected = isMobile() ? null : state.items[0].id;
     state.bg = { color: '', image: null, processed: null, fit: 'cover', veil: 0, blur: 0 };
     $('bgColor').value = '#ffffff';
     $('bgVeil').value = 0;
@@ -1202,7 +1202,8 @@
 
   /* ---------------- 初始化 ---------------- */
   state.items = starterItems();
-  state.selected = state.items[0].id;
+  // 手机端首次进入不预选，画面更干净；桌面端预选方便直接改属性
+  state.selected = isMobile() ? null : state.items[0].id;
   applyBg();
   renderItems();
   layoutScale();
