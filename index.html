@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>工牌生成器 · Work Badge Studio</title>
+  <meta name="description" content="在线制作墨水屏工牌：上传头像、编辑信息、全局调整布局、添加并自由摆放二维码，一键生成 480×800 高清图片。" />
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">▤</span>
+      <div>
+        <h1>工牌生成器</h1>
+        <p>Work Badge Studio · 制作属于你的墨水屏工牌</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-ghost" id="resetBtn" type="button">重置</button>
+      <button class="btn btn-primary" id="generateBtn" type="button">
+        <span class="btn-ico">⬇</span> 生成图片 <span class="btn-dim">480 × 800</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- ===================== 控制面板 ===================== -->
+    <aside class="panel" id="controlPanel">
+      <!-- 风格 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="sec-ico">✦</span>
+          <h2>风格模板</h2>
+        </div>
+        <div class="theme-grid" id="themeGrid">
+          <button class="theme-chip active" data-theme="classic" type="button">经典</button>
+          <button class="theme-chip" data-theme="minimal" type="button">极简</button>
+          <button class="theme-chip" data-theme="business" type="button">商务</button>
+          <button class="theme-chip" data-theme="creative" type="button">创意</button>
+          <button class="theme-chip" data-theme="idcard" type="button">证件</button>
+        </div>
+      </section>
+
+      <!-- 基本信息 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="sec-ico">◧</span>
+          <h2>基本信息</h2>
+        </div>
+
+        <div class="avatar-row">
+          <div class="avatar-thumb" id="avatarThumb"><span>📷</span></div>
+          <div class="avatar-actions">
+            <label class="btn btn-soft">
+              上传头像
+              <input type="file" id="avatarInput" accept="image/*" hidden />
+            </label>
+            <button class="btn btn-ghost btn-sm" id="clearAvatarBtn" type="button">清除</button>
+          </div>
+        </div>
+        <div class="sample-avatars" id="sampleAvatars" aria-label="示例头像"></div>
+
+        <div class="field">
+          <label for="nameInput">姓名 / 昵称</label>
+          <input id="nameInput" type="text" value="PiaJiHoO" maxlength="24" />
+        </div>
+        <div class="field">
+          <label for="titleInput">职务 / 头衔</label>
+          <input id="titleInput" type="text" value="AI Developer" maxlength="40" />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="companyInput">公司 / 组织</label>
+            <input id="companyInput" type="text" value="XT-Cloud" maxlength="40" />
+          </div>
+          <div class="field field-narrow">
+            <label for="numberInput">编号</label>
+            <input id="numberInput" type="text" value="001" maxlength="12" />
+          </div>
+        </div>
+      </section>
+
+      <!-- 全局布局 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="sec-ico">▦</span>
+          <h2>全局布局</h2>
+          <button class="mini-link" id="resetLayoutBtn" type="button">恢复默认</button>
+        </div>
+
+        <div class="slider-field">
+          <label>头像大小 <output id="avatarSizeOut">210</output></label>
+          <input type="range" id="avatarSize" min="90" max="330" value="210" />
+        </div>
+        <div class="slider-field">
+          <label>头像垂直位置 <output id="avatarYOut">54</output></label>
+          <input type="range" id="avatarY" min="0" max="360" value="54" />
+        </div>
+        <div class="slider-field">
+          <label>头像与文字间距 <output id="blockGapOut">28</output></label>
+          <input type="range" id="blockGap" min="0" max="90" value="28" />
+        </div>
+        <div class="divider"></div>
+        <div class="slider-field">
+          <label>姓名大小 <output id="nameSizeOut">40</output></label>
+          <input type="range" id="nameSize" min="18" max="64" value="40" />
+        </div>
+        <div class="slider-field">
+          <label>职务大小 <output id="titleSizeOut">17</output></label>
+          <input type="range" id="titleSize" min="10" max="32" value="17" />
+        </div>
+        <div class="slider-field">
+          <label>底部文字大小 <output id="footerSizeOut">13</output></label>
+          <input type="range" id="footerSize" min="8" max="22" value="13" />
+        </div>
+        <div class="slider-field">
+          <label>左右边距 <output id="paddingXOut">42</output></label>
+          <input type="range" id="paddingX" min="16" max="90" value="42" />
+        </div>
+        <div class="slider-field">
+          <label>整体垂直偏移 <output id="contentOffsetOut">0</output></label>
+          <input type="range" id="contentOffset" min="-120" max="120" value="0" />
+        </div>
+        <div class="toggle-field">
+          <label for="avatarRound">头像圆形</label>
+          <label class="switch"><input type="checkbox" id="avatarRound" checked /><span></span></label>
+        </div>
+      </section>
+
+      <!-- 二维码 -->
+      <section class="card">
+        <div class="card-head">
+          <span class="sec-ico">▣</span>
+          <h2>二维码</h2>
+          <label class="switch"><input type="checkbox" id="qrEnabled" /><span></span></label>
+        </div>
+        <div id="qrControls" class="qr-controls disabled">
+          <div class="field">
+            <label for="qrText">二维码内容（网址 / 文字）</label>
+            <input id="qrText" type="text" value="https://github.com/httcup" />
+          </div>
+          <div class="slider-field">
+            <label>二维码大小 <output id="qrSizeOut">96</output></label>
+            <input type="range" id="qrSize" min="48" max="200" value="96" />
+          </div>
+          <div class="field">
+            <label>摆放位置（快速）</label>
+            <div class="pos-grid" id="qrPresets">
+              <button data-x="42" data-y="70" type="button" title="左上">↖</button>
+              <button data-x="192" data-y="70" type="button" title="上中">↑</button>
+              <button data-x="342" data-y="70" type="button" title="右上">↗</button>
+              <button data-x="42" data-y="352" type="button" title="左中">←</button>
+              <button data-x="192" data-y="352" type="button" title="居中">◎</button>
+              <button data-x="342" data-y="352" type="button" title="右中">→</button>
+              <button data-x="42" data-y="640" type="button" title="左下">↙</button>
+              <button data-x="192" data-y="640" type="button" title="下中">↓</button>
+              <button data-x="342" data-y="640" type="button" title="右下">↘</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="qrX">水平位置 X <output id="qrXOut">342</output></label>
+              <input type="range" id="qrX" min="0" max="432" value="342" />
+            </div>
+            <div class="field">
+              <label for="qrY">垂直位置 Y <output id="qrYOut">640</output></label>
+              <input type="range" id="qrY" min="0" max="752" value="640" />
+            </div>
+          </div>
+          <div class="field-row color-row">
+            <div class="field">
+              <label for="qrFg">前景色</label>
+              <input type="color" id="qrFg" value="#111111" />
+            </div>
+            <div class="field">
+              <label for="qrBg">背景色</label>
+              <input type="color" id="qrBg" value="#ffffff" />
+            </div>
+            <div class="field">
+              <label for="qrMargin">留白</label>
+              <input type="range" id="qrMargin" min="0" max="8" value="2" />
+            </div>
+          </div>
+          <p class="hint">提示：可直接拖动预览中的二维码调整位置。</p>
+        </div>
+      </section>
+    </aside>
+
+    <!-- ===================== 预览区 ===================== -->
+    <section class="preview-pane">
+      <div class="preview-info">
+        <span class="dot"></span> 实时预览 · 画布 480 × 800
+        <span class="preview-tip">按住二维码可拖动</span>
+      </div>
+      <div class="device-stage">
+        <div class="device-frame">
+          <div class="device-notch"></div>
+          <div class="preview-zoom" id="previewZoom">
+            <!-- 工牌画布：固定 480x800，导出即此尺寸 -->
+            <div class="badge" id="badge" data-theme="classic">
+              <div class="badge-text-wrap" id="badgeTextWrap">
+                <div class="badge-avatar" id="badgeAvatar"><span>📷</span></div>
+                <div class="badge-name" id="badgeName">PiaJiHoO</div>
+                <div class="badge-title" id="badgeTitle">AI Developer</div>
+              </div>
+              <div class="badge-footer">
+                <span id="badgeCompany">XT-Cloud</span>
+                <span id="badgeNumber">001</span>
+              </div>
+              <img class="badge-qr" id="badgeQr" alt="二维码" draggable="false" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <p class="preview-footnote">导出的图片为 480 × 800 像素 PNG，适合墨水屏工牌直接使用。</p>
+    </section>
+  </main>
+
+  <!-- 提示 -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/qrcode.js"></script>
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
