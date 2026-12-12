@@ -7,7 +7,7 @@
   <title>工牌生成器 · 自由画布</title>
   <meta name="description" content="自由画布式工牌编辑器：插入文本、头像、图片与二维码，拖动缩放，背景可换图，一键导出 480×800 PNG。手机与电脑都能用。" />
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="style.css?v=20261213b" />
 </head>
 <body data-tab="items">
   <header class="topbar">
@@ -30,6 +30,7 @@
       <section class="preview-pane">
         <div class="preview-info">
           <span class="dot"></span> 画布 480 × 800
+          <span class="ver" id="verTag">v1.4</span>
           <span class="preview-tip">拖动移动 · 拖角缩放 · 方向键微调</span>
         </div>
         <div class="stage" id="stage">
@@ -158,14 +159,18 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <div class="js-err" id="jsErr" role="alert"></div>
+  <div class="js-err" id="jsErr" role="alert">
+    <span class="js-err-msg" id="jsErrMsg"></span>
+    <button class="js-err-x" id="jsErrClose" type="button" aria-label="关闭提示">×</button>
+  </div>
 
   <!-- 全局文件选择器：由 label[for] 原生触发，兼容性最好 -->
   <input type="file" id="filePicker" class="file-hidden" accept="image/*" />
   <input type="file" id="bgImageInput" class="file-hidden" accept="image/*" />
 
-  <script src="vendor/qrcode.js"></script>
-  <script src="vendor/html2canvas.min.js"></script>
-  <script src="app.js"></script>
+  <!-- 资源带版本号，避免手机浏览器长时间使用旧缓存 -->
+  <script src="vendor/qrcode.js?v=20261213b"></script>
+  <script src="vendor/html2canvas.min.js?v=20261213b"></script>
+  <script src="app.js?v=20261213b"></script>
 </body>
 </html>

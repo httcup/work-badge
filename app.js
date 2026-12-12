@@ -7,13 +7,51 @@
 (function () {
   'use strict';
 
-  /* 出错时给出可见提示，而不是"点了没反应" */
-  window.addEventListener('error', function (ev) {
+  /* ------------------------------------------------------------
+     错误提示：只提示"能定位、能处理"的错误。
+     Safari 对跨域脚本只会给出 "Script error."（多为浏览器扩展 / 旧缓存页面
+     注入的第三方脚本），这类错误跟本站无关也无法排查，只写控制台，
+     不再糊用户一脸红条。
+     ------------------------------------------------------------ */
+  var errTimer = 0;
+  function showErr(text) {
     var box = document.getElementById('jsErr');
-    if (!box) return;
-    box.textContent = '脚本出错：' + (ev.message || '未知错误') +
-      (ev.filename ? '（' + String(ev.filename).split('/').pop() + ':' + (ev.lineno || 0) + '）' : '');
+    var msg = document.getElementById('jsErrMsg');
+    if (!box || !msg) return;
+    msg.textContent = text;
     box.classList.add('show');
+    clearTimeout(errTimer);
+    errTimer = setTimeout(function () { box.classList.remove('show'); }, 9000);
+  }
+  function hideErr() {
+    var box = document.getElementById('jsErr');
+    if (box) box.classList.remove('show');
+  }
+
+  window.addEventListener('error', function (ev) {
+    var raw = ev.message || '';
+    var file = ev.filename || '';
+    /* 资源加载失败（script / link 在捕获阶段才能拿到） */
+    if (!raw && ev.target && ev.target.tagName) {
+      var tag = ev.target.tagName;
+      if (tag === 'SCRIPT' || tag === 'LINK') {
+        showErr('页面资源加载失败，请刷新重试（' + (ev.target.src || ev.target.href || '') + '）');
+      }
+      return;
+    }
+    /* 第三方脚本 / 浏览器扩展：不可定位，静默 */
+    if (!raw || raw === 'Script error.' || !file) {
+      if (window.console) console.debug('[work-badge] 已忽略不可定位的脚本错误：', raw || ev);
+      return;
+    }
+    showErr('脚本出错：' + raw + '（' + String(file).split('/').pop() + ':' + (ev.lineno || 0) + '）');
+  }, true);
+
+  window.addEventListener('unhandledrejection', function (ev) {
+    var r = ev && ev.reason;
+    var m = r && r.message ? r.message : String(r || '');
+    if (!m || m === 'Script error.') return;
+    showErr('操作未完成：' + m);
   });
 
   var $ = function (id) { return document.getElementById(id); };
@@ -51,7 +89,7 @@
 
   /* 默认头像占位图（人像剪影） */
   var AVATAR_PLACEHOLDER = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">' +
+    '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">' +
     '<rect width="200" height="200" fill="#e6eeeb"/>' +
     '<circle cx="100" cy="76" r="33" fill="#aab8b2"/>' +
     '<path d="M34 196c0-38 30-64 66-64s66 26 66 64z" fill="#aab8b2"/>' +
@@ -79,7 +117,7 @@
       { id: uid(), type: 'avatar', x: 302, y: 200, w: 118, h: 118, src: AVATAR_PLACEHOLDER,
         shape: 'circle', radius: 12, lockAspect: true, opacity: 1, visible: true },
       { id: uid(), type: 'text', x: 24, y: 410, font: 22, weight: 500, color: '#2b2f31',
-        align: 'left', family: 'sans', lh: 1.4, text: '电话: 13159279993\n邮箱: htt@163.com',
+        align: 'left', family: 'sans', lh: 1.4, text: '电话: 13888888888\n邮箱: 12345@qq.com',
         opacity: 1, visible: true },
       { id: uid(), type: 'text', x: 24, y: 723, font: 23, weight: 500, color: '#2b2f31',
         align: 'left', family: 'sans', lh: 1.25, text: 'https://xhxh.vip', opacity: 1, visible: true },
@@ -1201,11 +1239,23 @@
   }
 
   /* ---------------- 初始化 ---------------- */
-  state.items = starterItems();
-  // 手机端首次进入不预选，画面更干净；桌面端预选方便直接改属性
-  state.selected = isMobile() ? null : state.items[0].id;
-  applyBg();
-  renderItems();
-  layoutScale();
-  buildProps();
+  $('jsErrClose').addEventListener('click', hideErr);
+
+  try {
+    state.items = starterItems();
+    // 手机端首次进入不预选，画面更干净；桌面端预选方便直接改属性
+    state.selected = isMobile() ? null : state.items[0].id;
+    applyBg();
+    renderItems();
+    layoutScale();
+    buildProps();
+  } catch (err) {
+    if (window.console) console.error(err);
+    showErr('初始化失败：' + (err && err.message ? err.message : String(err)));
+  }
+
+  // 导出依赖这两个库，缺失时提前说清楚，而不是点"生成图片"没反应
+  if (typeof window.html2canvas !== 'function' || typeof window.qrcode !== 'function') {
+    showErr('部分组件未加载完成（网络波动），请下拉刷新页面后重试');
+  }
 })();
